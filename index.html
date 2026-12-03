@@ -8,6 +8,10 @@
       name="description"
       content="Logs the code that is run in a room (e.g. with an editor's Execute button), for teachers. <a href='https://github.com/edrys-labs/module-code-logger' target='_blank'>GitHub</a>"
     />
+    <meta name="description" lang="de" content="Zeichnet für Lehrkräfte den Code auf, der in einem Raum ausgeführt wird (z. B. mit dem Ausführen-Button eines Editors). <a href='https://github.com/edrys-labs/module-code-logger' target='_blank'>GitHub</a>" />
+    <meta name="description" lang="uk" content="Записує для викладачів код, який запускають у кімнаті (наприклад, кнопкою «Виконати» редактора). <a href='https://github.com/edrys-labs/module-code-logger' target='_blank'>GitHub</a>" />
+    <meta name="description" lang="ar" content="يسجّل للمعلمين الشيفرة التي تُشغَّل في غرفة (مثلًا بزر التنفيذ في المحرر). <a href='https://github.com/edrys-labs/module-code-logger' target='_blank'>GitHub</a>" />
+    <meta name="description" lang="es" content="Registra para los docentes el código que se ejecuta en una sala (p. ej., con el botón Ejecutar de un editor). <a href='https://github.com/edrys-labs/module-code-logger' target='_blank'>GitHub</a>" />
     <!-- Every room, teachers only. Teachers can change it in the module settings,
          e.g. to "*, station-only" to log at stations. -->
     <meta name="show-in" content="*, teacher-only" />
@@ -17,12 +21,26 @@
         'config': {
           'runCommand': {
             'type': 'string',
-            'hint': 'Message subjects to log, comma-separated, e.g. the runCommand of your editors (default: execute)'
+            'label': { 'en': 'Run command', 'de': 'Ausführungsbefehl', 'uk': 'Команда запуску', 'ar': 'أمر التشغيل', 'es': 'Comando de ejecución' },
+            'hint': {
+              'en': 'Message subjects to log, comma-separated, e.g. the runCommand of your editors (default: execute)',
+              'de': 'Nachrichtenbetreffe, die aufgezeichnet werden, durch Kommas getrennt, z. B. der runCommand deiner Editoren (Standard: execute)',
+              'uk': 'Теми повідомлень для запису, через кому, наприклад runCommand ваших редакторів (типово: execute)',
+              'ar': 'مواضيع الرسائل المراد تسجيلها، مفصولة بفواصل، مثل runCommand في محرراتك (الافتراضي: execute)',
+              'es': 'Asuntos de mensaje que se registran, separados por comas, p. ej., el runCommand de tus editores (por defecto: execute)'
+            }
           },
           'language': {
             'type': 'select',
             'options': ['cpp', 'c', 'python', 'javascript', 'none'],
-            'hint': 'Language for the code highlighting (default: cpp)'
+            'label': { 'en': 'Code language', 'de': 'Programmiersprache', 'uk': 'Мова коду', 'ar': 'لغة الشيفرة', 'es': 'Lenguaje del código' },
+            'hint': {
+              'en': 'Language for the code highlighting (default: cpp)',
+              'de': 'Sprache für die Syntaxhervorhebung (Standard: cpp)',
+              'uk': 'Мова для підсвічування коду (типово: cpp)',
+              'ar': 'اللغة المستخدمة لتلوين الشيفرة (الافتراضي: cpp)',
+              'es': 'Lenguaje para el resaltado del código (por defecto: cpp)'
+            }
           }
         }
       }"
@@ -98,14 +116,14 @@
 </head>
 <body>
     <!-- Shown until Edrys is ready -->
-    <p id="loading-note">Loading…</p>
+    <p id="loading-note" data-i18n="loading">Loading…</p>
 
     <!-- Shown in onReady -->
     <div class="logger-container hidden">
         <header class="edrys-toolbar">
             <span id="status-badge" class="edrys-pill" role="status">idle</span>
             <span class="room">
-                <span class="label">room:</span>
+                <span class="label" data-i18n="room">room:</span>
                 <span id="room-name" class="mono"></span>
             </span>
             <span class="edrys-spacer"></span>
@@ -113,26 +131,26 @@
             <!-- Start view -->
             <span class="controls main">
                 <button id="load-logs-from-db">
-                    <span class="oi" data-glyph="hard-drive" aria-hidden="true"></span> Load Logs from DB
+                    <span class="oi" data-glyph="hard-drive" aria-hidden="true"></span> <span data-i18n="loadDb">Load Logs from DB</span>
                 </button>
                 <button id="load-logs-from-file">
-                    <span class="oi" data-glyph="data-transfer-upload" aria-hidden="true"></span> Load Logs from File
+                    <span class="oi" data-glyph="data-transfer-upload" aria-hidden="true"></span> <span data-i18n="loadFile">Load Logs from File</span>
                 </button>
             </span>
 
             <!-- Log view -->
             <span class="controls logs hidden">
                 <button id="stop-logger">
-                    <span class="oi" data-glyph="media-stop" aria-hidden="true"></span> Stop
+                    <span class="oi" data-glyph="media-stop" aria-hidden="true"></span> <span data-i18n="stop">Stop</span>
                 </button>
-                <button id="clear-logger" title="Clear the view; the saved copy stays under Load Logs from DB">
-                    <span class="oi" data-glyph="trash" aria-hidden="true"></span> Clear
+                <button id="clear-logger" title="Clear the view; the saved copy stays under Load Logs from DB" data-i18n-title="clearTitle">
+                    <span class="oi" data-glyph="trash" aria-hidden="true"></span> <span data-i18n="clear">Clear</span>
                 </button>
-                <button id="download-logs" title="Save the log to a JSON file">
-                    <span class="oi" data-glyph="data-transfer-download" aria-hidden="true"></span> Download
+                <button id="download-logs" title="Save the log to a JSON file" data-i18n-title="downloadTitle">
+                    <span class="oi" data-glyph="data-transfer-download" aria-hidden="true"></span> <span data-i18n="download">Download</span>
                 </button>
-                <button id="back-to-main" title="Back to the start">
-                    <span class="oi" data-glyph="home" aria-hidden="true"></span> Back
+                <button id="back-to-main" title="Back to the start" data-i18n-title="backTitle">
+                    <span class="oi" data-glyph="home" aria-hidden="true"></span> <span data-i18n="back">Back</span>
                 </button>
             </span>
         </header>
@@ -140,14 +158,15 @@
         <main>
             <!-- Start view -->
             <section class="start main">
-                <p class="hint main">
+                <!-- data-i18n-html: trusted markup from TEXTS; #subjects is filled again afterwards -->
+                <p class="hint main" data-i18n-html="hint">
                     While monitoring, every code run in <strong>this room</strong> (messages with the subject
                     <code id="subjects">execute</code>, e.g. from an editor's Execute button) is listed here. To log the students at a
                     station, enter the station's room. Leaving the room or reloading stops monitoring; the log so far stays
                     under <em>Load Logs from DB</em>.
                 </p>
                 <button id="start-logger" class="primary">
-                    <span class="oi" data-glyph="media-record" aria-hidden="true"></span> Start Monitoring
+                    <span class="oi" data-glyph="media-record" aria-hidden="true"></span> <span data-i18n="start">Start Monitoring</span>
                 </button>
             </section>
 
@@ -158,36 +177,37 @@
 
                 <div class="students-submissions"></div>
 
-                <nav class="prev-next-btns" aria-label="Pages">
-                    <button id="prev-btn" title="Previous page" aria-label="Previous page">
+                <nav class="prev-next-btns" aria-label="Pages" data-i18n-label="pages">
+                    <button id="prev-btn" title="Previous page" aria-label="Previous page" data-i18n-title="prevPage" data-i18n-label="prevPage">
                         <span class="oi" data-glyph="chevron-left" aria-hidden="true"></span>
                     </button>
                     <span id="page-info"></span>
-                    <button id="next-btn" title="Next page" aria-label="Next page">
+                    <button id="next-btn" title="Next page" aria-label="Next page" data-i18n-title="nextPage" data-i18n-label="nextPage">
                         <span class="oi" data-glyph="chevron-right" aria-hidden="true"></span>
                     </button>
                 </nav>
 
-                <button id="scroll-up" class="hidden" title="Scroll to the top" aria-label="Scroll to the top">
+                <button id="scroll-up" class="hidden" title="Scroll to the top" aria-label="Scroll to the top" data-i18n-title="scrollUp" data-i18n-label="scrollUp">
                     <span class="oi" data-glyph="arrow-top" aria-hidden="true"></span>
                 </button>
             </section>
         </main>
 
         <dialog id="logs-modal">
-            <h3>Select a Log</h3>
-            <label for="logs-select">Saved logs in this browser</label>
+            <h3 data-i18n="selectLog">Select a Log</h3>
+            <label for="logs-select" data-i18n="savedLogs">Saved logs in this browser</label>
             <select id="logs-select">
-                <option value="" disabled selected>Choose a log</option>
+                <option value="" disabled selected data-i18n="chooseLog">Choose a log</option>
             </select>
             <p id="load-error" role="alert"></p>
             <div class="modal-bottom">
-                <button id="load-log" class="primary">Load</button>
-                <button id="close-modal">Close</button>
+                <button id="load-log" class="primary" data-i18n="load">Load</button>
+                <button id="close-modal" data-i18n="close">Close</button>
             </div>
         </dialog>
     </div>
 
+    <script src="./i18n.js"></script>
     <script src="./script.js"></script>
 </body>
 </html>

@@ -29,7 +29,6 @@ const closeModalButton = document.getElementById('close-modal');
 const loadLog = document.getElementById('load-log');
 const loadError = document.getElementById('load-error');
 
-const subjectsElement = document.getElementById('subjects');
 const scrollUpButton = document.getElementById('scroll-up');
 
 // Settings, see the module-config meta in index.html
@@ -84,6 +83,21 @@ darkMode.addEventListener('change', applyCodeTheme);
 // onTheme is missing in edrys.js before the themes came
 Edrys.onTheme?.(applyCodeTheme);
 
+// Everything written from here is drawn again in the new language
+Edrys.onLanguage?.(() => {
+    translatePage();
+    // the hint's markup was replaced, with its <code id="subjects">
+    document.getElementById('subjects').textContent = subjects.join(', ');
+    setStatus(statusKey, statusBadge.classList.contains('ok') ? 'ok' : '');
+    renderSubmissions();
+    showStorageError();
+    showLoadError(loadErrorKey);
+    if (logsModal.open) {
+        const selected = logsSelect.value;
+        loadLogsIntoModal().then(() => { logsSelect.value = selected; });
+    }
+});
+
 Edrys.onReady(() => {
     // Who gets the logger is set by show-in (default "*, teacher-only"), not here
     loadingNote.classList.add('hidden');
@@ -95,7 +109,7 @@ Edrys.onReady(() => {
     const config = readConfig();
     const runCommands = String(config.runCommand).split(',').map((s) => s.trim()).filter(Boolean);
     subjects = runCommands.length > 0 ? runCommands : [DEFAULTS.runCommand];
-    subjectsElement.textContent = subjects.join(', ');
+    document.getElementById('subjects').textContent = subjects.join(', ');
     language = String(config.language);
 });
 
@@ -118,9 +132,11 @@ function showView(view) {
     logViews.forEach((element) => element.classList.toggle('hidden', view !== 'logs'));
 };
 
-// The pill in the toolbar: kind is 'ok' while monitoring, '' otherwise
-function setStatus(text, kind) {
-    statusBadge.textContent = text;
+// The pill in the toolbar: a TEXTS key, kind is 'ok' while monitoring, '' otherwise
+let statusKey = 'idle';
+function setStatus(key, kind) {
+    statusKey = key;
+    statusBadge.textContent = t(key);
     statusBadge.className = `edrys-pill ${kind}`.trim();
 };
 
@@ -160,9 +176,7 @@ function renderSubmissions() {
 
     // Empty state
     emptyLog.classList.toggle('hidden', studentsSubmissions.length > 0);
-    emptyLog.textContent = isLoggingEnabled
-        ? 'No code has been run in this room yet. Waiting…'
-        : 'This log is empty.';
+    emptyLog.textContent = t(isLoggingEnabled ? 'waiting' : 'empty');
 
     const startIndex = (currentPage - 1) * submissionsPerPage;
     const endIndex = startIndex + submissionsPerPage;
@@ -175,7 +189,7 @@ function renderSubmissions() {
 
         const studentInfo = document.createElement('div');
         studentInfo.classList.add('student-info');
-        studentInfo.append(infoField('From', submission.From), infoField('Date', submission.Date));
+        studentInfo.append(infoField(t('from'), submission.From), infoField(t('date'), submission.Date));
 
         const studentCode = document.createElement('div');
         studentCode.classList.add('student-code');
@@ -272,7 +286,8 @@ startLogger.onclick = () => {
     logRoom = Edrys.liveUser?.room ?? null;
     logStartedAt = new Date();
     logsDate = null;
-    storageError.textContent = '';
+    storageFailure = null;
+    showStorageError();
     studentsSubmissions = [];
     currentPage = 1;
     renderSubmissions();
@@ -321,6 +336,12 @@ backToMain.onclick = () => {
 };
 
 
+// Why the current log could not be saved, shown until the next start
+let storageFailure = null;
+function showStorageError() {
+    storageError.textContent = storageFailure ? t('storageError').replace('{0}', storageFailure) : '';
+};
+
 // Writes to IndexedDB, one after the other, so runs keep their order
 let storeQueue = Promise.resolve();
 
@@ -339,9 +360,8 @@ function storeEntry(entry, isFirst) {
         .then(() => db.entries.add({ logId, ...entry }))
         .catch((error) => {
             console.error("Error saving log:", error);
-            storageError.textContent =
-                `Could not save the log in this browser (${error.name || error}). ` +
-                "Runs are still listed here: download the log to keep it.";
+            storageFailure = String(error.name || error);
+            showStorageError();
         });
 };
 
@@ -357,14 +377,14 @@ function logLabel(log) {
     if (log.startedAt) return `${log.room} - ${new Date(log.startedAt).toLocaleString()}`;
 
     const { room, date } = legacyLogInfo(log.id);
-    return `${room} - ${date} (older format)`;
+    return `${room} - ${date} ${t('olderFormat')}`;
 };
 
 // Load logs from IndexedDB for the select field: this class's logs, newest
 // first, then the older ones that don't know their class
 function loadLogsIntoModal() {
-    db.logs.toArray().then((allLogs) => {
-        logsSelect.replaceChildren(new Option('Choose a log', '', true, true));
+    return db.logs.toArray().then((allLogs) => {
+        logsSelect.replaceChildren(new Option(t('chooseLog'), '', true, true));
         logsSelect.options[0].disabled = true;
 
         const logs = allLogs
@@ -372,7 +392,7 @@ function loadLogsIntoModal() {
             .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
 
         if (logs.length === 0) {
-            const noLogsOption = new Option("No logs available.");
+            const noLogsOption = new Option(t('noLogs'));
             noLogsOption.disabled = true;
             logsSelect.appendChild(noLogsOption);
             return;
@@ -380,7 +400,7 @@ function loadLogsIntoModal() {
 
         logs.forEach((log) => logsSelect.appendChild(new Option(logLabel(log), log.id)));
     }).catch((error) => {
-        loadError.textContent = "The saved logs could not be read.";
+        showLoadError('listFailed');
         console.error("Error listing logs:", error);
     });
 }
@@ -391,7 +411,7 @@ function loadLogFromDB() {
 
     // Check if a log is selected
     if (!selectedLogId) {
-        loadError.textContent = "Please select a log.";
+        showLoadError('selectPlease');
         return;
     }
 
@@ -399,7 +419,7 @@ function loadLogFromDB() {
     db.logs.get(selectedLogId)
         .then((log) => {
             if (!log) {
-                loadError.textContent = "Log not found.";
+                showLoadError('notFound');
                 return;
             }
 
@@ -418,17 +438,24 @@ function loadLogFromDB() {
 
                 // No errors, close the dialog and show the log
                 logsModal.close();
-                loadError.textContent = "";
+                showLoadError(null);
 
-                showLoadedLog('loaded from DB');
+                showLoadedLog('loadedDb');
             });
         })
         .catch((error) => {
-            loadError.textContent = "An error occurred while loading the log.";
+            showLoadError('loadFailed');
             console.error("Error loading log:", error);
         });
 };
 
+
+// The dialog's error: a TEXTS key, or null for none
+let loadErrorKey = null;
+function showLoadError(key) {
+    loadErrorKey = key;
+    loadError.textContent = key ? t(key) : '';
+};
 
 // Show a log that was loaded, not recorded: it can't be stopped, only cleared or left
 function showLoadedLog(status) {
@@ -451,7 +478,7 @@ closeModalButton.onclick = () => {
 
 // Also on Esc
 logsModal.onclose = () => {
-    loadError.textContent = "";
+    showLoadError(null);
 };
 
 loadLog.onclick = () => {
@@ -485,9 +512,9 @@ loadLogsFromFile.onclick = () => {
                 logsDate = logs.length > 0 ? logs[0].Date : null;
                 renderSubmissions();
 
-                showLoadedLog('loaded from file');
+                showLoadedLog('loadedFile');
             } catch (error) {
-                alert("Invalid file format. Please upload a valid JSON file.");
+                alert(t('invalidFile'));
             }
         };
 
