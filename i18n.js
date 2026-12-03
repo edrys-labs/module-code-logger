@@ -39,7 +39,7 @@ const TEXTS = {
         notFound: 'Log not found.',
         loadFailed: 'An error occurred while loading the log.',
         listFailed: 'The saved logs could not be read.',
-        storageError: 'Could not save the log in this browser ({0}). Runs are still listed here: download the log to keep it.',
+        storageError: 'Could not save the log in this browser ({error}). Runs are still listed here: download the log to keep it.',
         invalidFile: 'Invalid file format. Please upload a valid JSON file.'
     },
     de: {
@@ -80,7 +80,7 @@ const TEXTS = {
         notFound: 'Log nicht gefunden.',
         loadFailed: 'Beim Laden des Logs ist ein Fehler aufgetreten.',
         listFailed: 'Die gespeicherten Logs konnten nicht gelesen werden.',
-        storageError: 'Das Log konnte in diesem Browser nicht gespeichert werden ({0}). Die Läufe stehen weiter hier: Lade das Log herunter, um es zu behalten.',
+        storageError: 'Das Log konnte in diesem Browser nicht gespeichert werden ({error}). Die Läufe stehen weiter hier: Lade das Log herunter, um es zu behalten.',
         invalidFile: 'Ungültiges Dateiformat. Bitte lade eine gültige JSON-Datei hoch.'
     },
     uk: {
@@ -121,7 +121,7 @@ const TEXTS = {
         notFound: 'Журнал не знайдено.',
         loadFailed: 'Під час завантаження журналу сталася помилка.',
         listFailed: 'Не вдалося прочитати збережені журнали.',
-        storageError: 'Не вдалося зберегти журнал у цьому браузері ({0}). Запуски й далі показано тут: завантажте журнал, щоб зберегти його.',
+        storageError: 'Не вдалося зберегти журнал у цьому браузері ({error}). Запуски й далі показано тут: завантажте журнал, щоб зберегти його.',
         invalidFile: 'Неправильний формат файлу. Завантажте коректний файл JSON.'
     },
     ar: {
@@ -162,7 +162,7 @@ const TEXTS = {
         notFound: 'لم يُعثر على السجل.',
         loadFailed: 'حدث خطأ أثناء تحميل السجل.',
         listFailed: 'تعذرت قراءة السجلات المحفوظة.',
-        storageError: 'تعذر حفظ السجل في هذا المتصفح ({0}). ما زالت عمليات التشغيل معروضة هنا: نزّل السجل للاحتفاظ به.',
+        storageError: 'تعذر حفظ السجل في هذا المتصفح ({error}). ما زالت عمليات التشغيل معروضة هنا: نزّل السجل للاحتفاظ به.',
         invalidFile: 'تنسيق ملف غير صالح. يرجى رفع ملف JSON صالح.'
     },
     es: {
@@ -203,14 +203,14 @@ const TEXTS = {
         notFound: 'Registro no encontrado.',
         loadFailed: 'Se produjo un error al cargar el registro.',
         listFailed: 'No se pudieron leer los registros guardados.',
-        storageError: 'No se pudo guardar el registro en este navegador ({0}). Las ejecuciones siguen listadas aquí: descarga el registro para conservarlo.',
+        storageError: 'No se pudo guardar el registro en este navegador ({error}). Las ejecuciones siguen listadas aquí: descarga el registro para conservarlo.',
         invalidFile: 'Formato de archivo no válido. Sube un archivo JSON válido.'
     }
 };
 
-function t(key) {
+function t(key, vars = {}) {
     const texts = TEXTS[(Edrys.language || 'en').split('-')[0]] || TEXTS.en;
-    return texts[key] || TEXTS.en[key];
+    return (texts[key] || TEXTS.en[key] || key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
 };
 
 // every language has every key

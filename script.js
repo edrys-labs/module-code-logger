@@ -339,7 +339,7 @@ backToMain.onclick = () => {
 // Why the current log could not be saved, shown until the next start
 let storageFailure = null;
 function showStorageError() {
-    storageError.textContent = storageFailure ? t('storageError').replace('{0}', storageFailure) : '';
+    storageError.textContent = storageFailure ? t('storageError', { error: storageFailure }) : '';
 };
 
 // Writes to IndexedDB, one after the other, so runs keep their order
